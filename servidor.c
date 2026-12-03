@@ -27,6 +27,13 @@ int main(int argc, char *argv[]) {
     struct sockaddr_in dirLocalTCP,dirLocalUDP, dirRemota;
     socklen_t tamDirRemota;
     char datos[TAM_BUFFER];
+    char respuesta200[] =
+        "HTTP/1.1 200 OK\r\n"
+        "Server: Servidor de Nombre_alumno\r\n"
+        "Connection: close\r\n"
+        "Content-Length: 39\r\n"
+        "\r\n"
+        "<html><body><h1>Hola</h1></body></html>";
     ssize_t recibidos;
     struct sigaction sa;
     pid_t pid;
