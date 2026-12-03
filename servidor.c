@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #define PUERTO 7083
+#define TAM_BUFFER 65507
 
 int FIN = 0;
 void finalizar(int sig) {
@@ -25,7 +26,7 @@ int main(int argc, char *argv[]) {
     int ls, sUDP, sNuevo;
     struct sockaddr_in dirLocalTCP,dirLocalUDP, dirRemota;
     socklen_t tamDirRemota;
-    char datos[512];
+    char datos[TAM_BUFFER];
     ssize_t recibidos;
     struct sigaction sa;
     pid_t pid;
