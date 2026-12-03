@@ -27,19 +27,16 @@ int main(int argc, char *argv[]) {
     struct sockaddr_in dirLocalTCP,dirLocalUDP, dirRemota;
     socklen_t tamDirRemota;
     char datos[TAM_BUFFER];
-    char respuesta200[] =
-        "HTTP/1.1 200 OK\r\n"
-        "Server: Servidor de Nombre_alumno\r\n"
-        "Connection: close\r\n"
-        "Content-Length: 39\r\n"
-        "\r\n"
-        "<html><body><h1>Hola</h1></body></html>";
     ssize_t recibidos;
     char *linea, *orden, *fichero;
     struct sigaction sa;
     pid_t pid;
     fd_set conjunto;
-
+    FILE *f;
+    char ruta[256];
+    char cuerpo[TAM_BUFFER -1024];
+    char respuestaHTTP[TAM_BUFFER];
+    int leidos;
 
     //creamos el ls socket de TCP
     ls = socket(AF_INET, SOCK_STREAM, 0);
@@ -162,12 +159,33 @@ int main(int argc, char *argv[]) {
                                     } else if(strcmp(orden, "GET") == 0) {
                                         //e4sta bien, es la orden GET
                                         printf("Orden: %s, Fichero: %s\n", orden, fichero);
+                                        f = NULL;
+                                        if((strlen(fichero) < 200)&&(strstr(fichero, "..") == NULL) ){
+                                            //si el fichero es distinto de /, abrimos el fichero solicitado
+                                            sprintf(ruta, "www%s", fichero);
+                                            f = fopen(ruta, "r");
+                                        }
+                                        if(f == NULL){
+                                            printf("Fichero no encontrado: %s\n", fichero);
+                                        }else{
+                                            leidos = fread(cuerpo, 1, sizeof(cuerpo) - 1, f);
+                                            fclose(f);
+                                            cuerpo[leidos] = '\0';
+
+                                            sprintf(respuestaHTTP,
+                                                    "HTTP/1.1 200 OK\r\n"
+                                                    "Server: Servidor de Nombre_alumno\r\n"
+                                                    "Connection: close\r\n"
+                                                    "Content-Length: %d\r\n"
+                                                    "\r\n", leidos);
+                                            strcat(respuestaHTTP, cuerpo);
+                                            send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
+
+                                        }
                                     }else{
                                         printf("Petición mal formada: \n");
                                     }
                                 }
-                                //enviamos la respuesta HTTP al cliente
-                                send(sNuevo, respuesta200, strlen(respuesta200), 0);
                             } else {
                                 printf("Petición mal formada: \n");
                             } 
