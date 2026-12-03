@@ -35,6 +35,7 @@ int main(int argc, char *argv[]) {
         "\r\n"
         "<html><body><h1>Hola</h1></body></html>";
     ssize_t recibidos;
+    char *linea, *orden, *fichero;
     struct sigaction sa;
     pid_t pid;
     fd_set conjunto;
