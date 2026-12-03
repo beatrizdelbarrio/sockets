@@ -140,30 +140,18 @@ int main(int argc, char *argv[]) {
                         //proceso hijo
                         close(ls);
                         close(sUDP);
-                        int terminar = 0;
-                        while ((terminar == 0)&&(recibidos=recv(sNuevo, datos, sizeof(datos), 0)) > 0) {
-                            if ((recibidos < 2)|| (datos[recibidos - 2] != '\r') || (datos[recibidos - 1] != '\n')) {
-                                printf("cadena recibida mal formada\n");
-
-                                //revisar el char 
-                                char error[] = "mal formada\r\n";
-                                send(sNuevo, error, strlen(error), 0);
+                        //recibimos la petición HTTP del cliente
+                        recibidos = recv(sNuevo, datos, sizeof(datos)-1, 0);
+                        if(recibidos > 0) {
+                            //procesamos la petición HTTP
+                            datos[recibidos] = '\0';
+                            //comprobamos que esta bien fotmada
+                            if(recibidos >=4 && strcmp(datos + recibidos - 4, "\r\n\r\n") == 0) {
+                                printf("Petición recibida: \n%s",datos);
+                                send(sNuevo, respuesta200, strlen(respuesta200), 0);
                             } else {
-                                //eliminamos el \r\n de la cadena recibida para procesar el contenido recibido
-                                recibidos -= 2;
-                                datos[recibidos] = '\0';
-                                printf("Datos recibidos por TCP: %s\n", datos);
-                                if(strcmp(datos, "fin") == 0) {
-                                    terminar = 1;
-                                } else {
-                                    //enviamos la misma cadena de vuelta al cliente
-                                    char respuesta[]="recibido\r\n";
-                                    if(send(sNuevo, respuesta, strlen(respuesta), 0) == -1) {
-                                        perror("Error al enviar la respuesta");
-                                        terminar = 1;   
-                                    }
-                                }   
-                            }
+                                printf("Petición mal formada: \n");
+                            } 
                         }
                         //cuando se cierra la conexión TCP, el proceso hijo cierra el socket y termina
                         close(sNuevo);
@@ -181,7 +169,7 @@ int main(int argc, char *argv[]) {
         //si está activo sUDP
         if(FD_ISSET(sUDP, &conjunto)) {
             tamDirRemota = sizeof(dirRemota);
-            recibidos = recvfrom(sUDP, datos, sizeof(datos), 0, (struct sockaddr *)&dirRemota, &tamDirRemota);
+            recibidos = recvfrom(sUDP, datos, sizeof(datos)-1, 0, (struct sockaddr *)&dirRemota, &tamDirRemota);
             if (recibidos == -1) {
                 perror("Error al recibir datos UDP");
             } else if(recibidos < 2 || datos[recibidos - 2] != '\r' || datos[recibidos - 1] != '\n') {
