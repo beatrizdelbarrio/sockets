@@ -27,7 +27,6 @@ int main(int argc, char *argv[]) {
     dirLocal.sin_addr.s_addr = htonl(INADDR_ANY); // Escucha en todas las interfaces
 
     char datos[512];
-
     // Creación del socket UDP
     int s = socket(AF_INET, SOCK_DGRAM, 0);
     if (s == -1) {

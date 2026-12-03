@@ -73,7 +73,7 @@ printf("fin para terminar: ");
 scanf("%s", datos);
 
 char trama[512];
-int longitud = snprintf(trama, sizeof(trama), "%s\r\n", datos);
+int longitud = sprintf(trama, "%s\r\n", datos);
 if (longitud < 0 || longitud >= (int)sizeof(trama)) {
     printf("Datos demasiado largos\n");
     continue;

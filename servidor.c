@@ -1,0 +1,208 @@
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/errno.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <netdb.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#define PUERTO 7083
+
+int FIN = 0;
+void finalizar(int sig) {
+    printf("Servidor finalizando...\n");
+    FIN = 1;
+    exit(0);
+}
+
+int main(int argc, char *argv[]) {   
+
+    int ls, sUDP, sNuevo;
+    struct sockaddr_in dirLocalTCP,dirLocalUDP, dirRemota;
+    socklen_t tamDirRemota;
+    char datos[512];
+    ssize_t recibidos;
+    struct sigaction sa;
+    pid_t pid;
+    fd_set conjunto;
+
+
+    //creamos el ls socket de TCP
+    ls = socket(AF_INET, SOCK_STREAM, 0);
+    if (ls == -1) {
+        perror("Error al crear el socket TCP");
+        exit(1);
+    }
+    //Dar valor a la dirLocalTCP
+    memset(&dirLocalTCP, 0, sizeof(dirLocalTCP));
+    dirLocalTCP.sin_family = AF_INET;
+    dirLocalTCP.sin_port = htons(PUERTO);
+    dirLocalTCP.sin_addr.s_addr = INADDR_ANY;
+
+    //asociamos el socket TCP a la dirección local
+    if(bind(ls, (struct sockaddr *)&dirLocalTCP, sizeof(dirLocalTCP)) == -1) {
+        perror("Error en el bind del socket TCP");
+        close(ls);
+        exit(1);
+    }
+
+    //ponemos el socket TCP en modo escucha
+    tamDirRemota = sizeof(struct sockaddr_in);
+    if(listen(ls, 5) == -1) {
+        perror("Error en listen");
+        close(ls);
+        exit(1);
+    }
+    
+    //creamos el socket UDP
+    sUDP = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sUDP == -1) {
+        perror("Error al crear el socket");
+        return 1;
+    }
+    //Dar valor a la dirLocalUDP
+    memset(&dirLocalUDP, 0, sizeof(dirLocalUDP));
+    dirLocalUDP.sin_family = AF_INET;
+    dirLocalUDP.sin_port = htons(PUERTO);
+    dirLocalUDP.sin_addr.s_addr = INADDR_ANY;
+
+    // Enlace del socket al puerto 7083
+    if (bind(sUDP, (struct sockaddr *)&dirLocalUDP, sizeof(dirLocalUDP)) == -1) {
+        perror("Error en el bind");
+        close(ls);
+        close(sUDP);
+        return 1;
+    }
+
+    int mayor;
+    mayor = ls;
+    if(sUDP > mayor) {
+        mayor = sUDP;
+    }   
+
+    //configuramos las señales para finalizar el servidor
+    sa.sa_handler = finalizar;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGINT, &sa, NULL);       
+    sigaction(SIGTERM, &sa, NULL);
+    signal(SIGCHLD, SIG_IGN);
+
+    printf("Servidor TCP y UDP esperando en el puerto %d...\n", PUERTO);
+
+    //bucle hasta que se reciba la señal de finalización
+    while (!FIN) {
+        //configuramos el conjunto de descriptores para select
+        FD_ZERO(&conjunto);
+        FD_SET(ls, &conjunto);
+        FD_SET(sUDP, &conjunto);
+
+        //esperamos a que haya actividad en alguno de los sockets
+        if (select(mayor + 1, &conjunto, NULL, NULL, NULL) == -1) {
+            
+            if(FIN==0){
+                perror("Error en select");
+            }
+            break;
+
+        }
+    
+        //comprobamos cual es el que está activo
+        if (FD_ISSET(ls, &conjunto)) {
+            //aceptamos la conexión TCP entrante
+            sNuevo = accept(ls, (struct sockaddr *)&dirRemota, &tamDirRemota);
+            if (sNuevo == -1) {
+                perror("Error en accept");
+            }else{
+                printf("Conexión TCP entrante desde %s:%d\n", inet_ntoa(dirRemota.sin_addr), ntohs(dirRemota.sin_port));
+                fflush(stdout);
+                //creamos un proceso hijo para atender la conexión TCP
+                pid = fork();
+                switch (pid) {
+                    case -1:
+                        perror("Error en fork");
+                        close(sNuevo);
+                        break;
+                    case 0:
+                        //proceso hijo
+                        close(ls);
+                        close(sUDP);
+                        int terminar = 0;
+                        while ((terminar == 0)&&(recibidos=recv(sNuevo, datos, sizeof(datos), 0)) > 0) {
+                            if ((recibidos < 2)|| (datos[recibidos - 2] != '\r') || (datos[recibidos - 1] != '\n')) {
+                                printf("cadena recibida mal formada\n");
+
+                                //revisar el char 
+                                char error[] = "mal formada\r\n";
+                                send(sNuevo, error, strlen(error), 0);
+                            } else {
+                                //eliminamos el \r\n de la cadena recibida para procesar el contenido recibido
+                                recibidos -= 2;
+                                datos[recibidos] = '\0';
+                                printf("Datos recibidos por TCP: %s\n", datos);
+                                if(strcmp(datos, "fin") == 0) {
+                                    terminar = 1;
+                                } else {
+                                    //enviamos la misma cadena de vuelta al cliente
+                                    char respuesta[]="recibido\r\n";
+                                    if(send(sNuevo, respuesta, strlen(respuesta), 0) == -1) {
+                                        perror("Error al enviar la respuesta");
+                                        terminar = 1;   
+                                    }
+                                }   
+                            }
+                        }
+                        //cuando se cierra la conexión TCP, el proceso hijo cierra el socket y termina
+                        close(sNuevo);
+                        exit(0);
+
+                    default:
+                        //proceso padre
+                        close(sNuevo);
+                        break;
+                }
+
+            }
+        } 
+        
+        //si está activo sUDP
+        if(FD_ISSET(sUDP, &conjunto)) {
+            tamDirRemota = sizeof(dirRemota);
+            recibidos = recvfrom(sUDP, datos, sizeof(datos), 0, (struct sockaddr *)&dirRemota, &tamDirRemota);
+            if (recibidos == -1) {
+                perror("Error al recibir datos UDP");
+            } else if(recibidos < 2 || datos[recibidos - 2] != '\r' || datos[recibidos - 1] != '\n') {
+                printf("cadena recibida mal formada\n");
+                //revisar el char 
+                char error[] = "mal formada\r\n";
+                sendto(sUDP, error, strlen(error), 0, (struct sockaddr *)&dirRemota, tamDirRemota);
+            } else {
+                //eliminamos el \r\n de la cadena recibida para procesar el contenido recibido
+                recibidos -= 2;
+                datos[recibidos] = '\0';
+                printf("Datos recibidos por UDP: %s\n", datos);
+                
+                //si es fin el cliente termina y no tenemos que contestarle
+                if(strcmp(datos, "fin") != 0) {
+                    //enviamos la misma cadena de vuelta al cliente
+                    char respuesta[]="recibido\r\n";
+                    if(sendto(sUDP, respuesta, strlen(respuesta), 0, (struct sockaddr *)&dirRemota, tamDirRemota) == -1) {
+                        perror("Error al enviar la respuesta UDP");
+                    }
+                }
+            }
+        } 
+    }
+
+    //el servidor termina al recibir sigint o sigterm
+    printf("Servidor finalizando...\n");
+    close(ls);
+    close(sUDP);    
+    return 0;
+
+}
