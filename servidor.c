@@ -149,6 +149,24 @@ int main(int argc, char *argv[]) {
                             //comprobamos que esta bien fotmada
                             if(recibidos >=4 && strcmp(datos + recibidos - 4, "\r\n\r\n") == 0) {
                                 printf("Petición recibida: \n%s",datos);
+                                //troceamos la petición en líneas y obtenemos la primera línea
+                                linea = strtok(datos, "\r\n");
+                                if (linea == NULL) {
+                                    printf("Petición mal formada: \n");
+                                } else {
+                                    //obtenemos la orden y el fichero de la primera línea
+                                    orden = strtok(linea, " "); //la primera palabra es GET
+                                    fichero = strtok(NULL, " "); //la segunda es el fichero ej: /index.html
+                                    if (orden == NULL || fichero == NULL) {
+                                        printf("Petición mal formada: \n");
+                                    } else if(strcmp(orden, "GET") == 0) {
+                                        //e4sta bien, es la orden GET
+                                        printf("Orden: %s, Fichero: %s\n", orden, fichero);
+                                    }else{
+                                        printf("Petición mal formada: \n");
+                                    }
+                                }
+                                //enviamos la respuesta HTTP al cliente
                                 send(sNuevo, respuesta200, strlen(respuesta200), 0);
                             } else {
                                 printf("Petición mal formada: \n");
