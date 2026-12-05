@@ -167,6 +167,16 @@ int main(int argc, char *argv[]) {
                                         }
                                         if(f == NULL){
                                             printf("Fichero no encontrado: %s\n", fichero);
+                                            sprintf(cuerpo, "<html><body><h1>404 Not Found</h1></body></html>");
+                                            sprintf(respuestaHTTP,
+                                                    "HTTP/1.1 404 Not Found\r\n"
+                                                    "Server: Servidor de Camila y Beatriz\r\n"
+                                                    "Connection: keep-alive\r\n"
+                                                    "Keep-Alive: timeout=5\r\n"
+                                                    "Content-Length: %d\r\n"
+                                                    "\r\n",
+                                                    "%s", (int)strlen(cuerpo), cuerpo);
+                                                send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
                                         }else{
                                             leidos = fread(cuerpo, 1, sizeof(cuerpo) - 1, f);
                                             fclose(f);
@@ -174,7 +184,7 @@ int main(int argc, char *argv[]) {
 
                                             sprintf(respuestaHTTP,
                                                     "HTTP/1.1 200 OK\r\n"
-                                                    "Server: Servidor de Nombre_alumno\r\n"
+                                                    "Server: Servidor de Camila y Beatriz\r\n"
                                                     "Connection: close\r\n"
                                                     "Content-Length: %d\r\n"
                                                     "\r\n", leidos);
@@ -188,6 +198,15 @@ int main(int argc, char *argv[]) {
                                 }
                             } else {
                                 printf("Petición mal formada: \n");
+                                sprintf(cuerpo, "<html><body><h1>501 Not Implemented</h1></body></html>");
+                                sprintf(respuestaHTTP,
+                                        "HTTP/1.1 501 Not Implemented\r\n"
+                                        "Server: Servidor de Camila y Beatriz\r\n"
+                                        "Connection: close\r\n"
+                                        "Content-Length: %d\r\n"
+                                        "\r\n", (int)strlen(cuerpo));
+                                strcat(respuestaHTTP, cuerpo);
+                                send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
                             } 
                         }
                         //cuando se cierra la conexión TCP, el proceso hijo cierra el socket y termina
