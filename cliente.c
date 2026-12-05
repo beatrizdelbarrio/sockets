@@ -1,0 +1,94 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+
+#define PUERTO 7083
+
+
+int main(int argc, char *argv[]) {
+    FILE *f;
+    char contenido[4096];     // todo el fichero de órdenes
+    char *lineas[50];         
+    char *linea;
+    int leidos, numLineas, i;
+    int s;
+    struct sockaddr_in dirRemota;
+    struct addrinfo hints, *res;
+
+    // 1) comprobar los parámetros: ./cliente host TCP|UDP ordenes.txt
+    if (argc != 4) {
+        printf("Uso: %s host TCP|UDP ordenes.txt\n", argv[0]);
+        exit(1);
+    }
+    if(strcmp(argv[2], "TCP") == 0 ) {
+        s = socket(AF_INET, SOCK_STREAM, 0);
+    }else if(strcmp(argv[2], "UDP") == 0 ) {
+        s = socket(AF_INET, SOCK_DGRAM, 0);
+    }else {
+        printf("Error: el segundo parámetro debe ser TCP o UDP\n");
+        exit(1);
+    }
+
+    if (s == -1) {
+        perror("Error al crear el socket");
+        exit(1);
+    }
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    if(getaddrinfo(argv[1], NULL, &hints, &res) != 0) {
+        printf("Error al resolver el host %s\n", argv[1]);
+        close(s);
+        exit(1);
+    }
+
+    memset(&dirRemota, 0, sizeof(dirRemota));
+    dirRemota.sin_family = AF_INET;
+    dirRemota.sin_port = htons(PUERTO);
+    dirRemota.sin_addr = ((struct sockaddr_in *)res->ai_addr)->sin_addr;
+    freeaddrinfo(res);
+
+    if(strcmp(argv[2], "TCP") == 0 ) {
+        if(connect(s, (struct sockaddr *)&dirRemota, sizeof(dirRemota)) == -1) {
+            perror("Error al conectar con el servidor");
+            close(s);
+            exit(1);
+        }
+        printf("conectado por TCP");    
+    }else{
+        printf ("conectado por UDP");
+    }
+
+    // 2) abrir el fichero y leerlo entero
+    f = fopen(argv[3], "r");
+    if (f == NULL) {
+        perror("Error al abrir el fichero de órdenes");
+        exit(1);
+    }
+    leidos = fread(contenido, 1, sizeof(contenido) - 1, f);
+    fclose(f);
+    contenido[leidos] = '\0';
+
+    // 3) trocear en líneas 
+    numLineas = 0;
+    linea = strtok(contenido, "\r\n");
+    while (linea != NULL && numLineas < 50) {
+        lineas[numLineas] = linea;
+        numLineas++;
+        linea = strtok(NULL, "\r\n");
+    }
+
+    // 4) comprobamos lo leído
+    for (i = 0; i < numLineas; i++) {
+        printf("Orden leída: [%s]\n", lineas[i]);
+    }
+
+    close(s);
+    return 0;
+}
