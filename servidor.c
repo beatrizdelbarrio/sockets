@@ -20,6 +20,10 @@ void finalizar(int sig) {
     FIN = 1;
     exit(0);
 }
+void alarma(int sig) {
+    printf("timeout: cierro la conexión\n");
+    exit(0);
+}
 
 int main(int argc, char *argv[]) {   
 
@@ -36,7 +40,8 @@ int main(int argc, char *argv[]) {
     char ruta[256];
     char cuerpo[TAM_BUFFER -1024];
     char respuestaHTTP[TAM_BUFFER];
-    int leidos;
+    int leidos, seguir, cierre;
+    char conexion[80];
 
     //creamos el ls socket de TCP
     ls = socket(AF_INET, SOCK_STREAM, 0);
@@ -138,86 +143,114 @@ int main(int argc, char *argv[]) {
                         //proceso hijo
                         close(ls);
                         close(sUDP);
-                        //recibimos la petición HTTP del cliente
-                        recibidos = recv(sNuevo, datos, sizeof(datos)-1, 0);
-                        if(recibidos > 0) {
-                            //procesamos la petición HTTP
-                            datos[recibidos] = '\0';
-                            //comprobamos que esta bien fotmada
-                            if(recibidos >=4 && strcmp(datos + recibidos - 4, "\r\n\r\n") == 0) {
-                                printf("Petición recibida: \n%s",datos);
-                                //troceamos la petición en líneas y obtenemos la primera línea
-                                linea = strtok(datos, "\r\n");
-                                if (linea == NULL) {
-                                    printf("Petición mal formada: \n");
-                                } else {
-                                    //obtenemos la orden y el fichero de la primera línea
-                                    orden = strtok(linea, " "); //la primera palabra es GET
-                                    fichero = strtok(NULL, " "); //la segunda es el fichero ej: /index.html
-                                    if (orden == NULL || fichero == NULL) {
-                                        printf("Petición mal formada: \n");
-                                    } else if(strcmp(orden, "GET") == 0) {
-                                        //e4sta bien, es la orden GET
-                                        printf("Orden: %s, Fichero: %s\n", orden, fichero);
-                                        f = NULL;
-                                        if((strlen(fichero) < 200)&&(strstr(fichero, "..") == NULL) ){
-                                            //si el fichero es distinto de /, abrimos el fichero solicitado
-                                            sprintf(ruta, "www%s", fichero);
-                                            f = fopen(ruta, "r");
-                                        }
-                                        if(f == NULL){
-                                            printf("Fichero no encontrado: %s\n", fichero);
-                                            sprintf(cuerpo, "<html><body><h1>404 Not Found</h1></body></html>");
-                                            sprintf(respuestaHTTP,
-                                                    "HTTP/1.1 404 Not Found\r\n"
-                                                    "Server: Servidor de Camila y Beatriz\r\n"
-                                                    "Connection: keep-alive\r\n"
-                                                    "Keep-Alive: timeout=5\r\n"
-                                                    "Content-Length: %d\r\n"
-                                                    "\r\n",
-                                                    "%s", (int)strlen(cuerpo), cuerpo);
-                                                send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
-                                        }else{
-                                            leidos = fread(cuerpo, 1, sizeof(cuerpo) - 1, f);
-                                            fclose(f);
-                                            cuerpo[leidos] = '\0';
-
-                                            sprintf(respuestaHTTP,
-                                                    "HTTP/1.1 200 OK\r\n"
-                                                    "Server: Servidor de Camila y Beatriz\r\n"
-                                                    "Connection: close\r\n"
-                                                    "Content-Length: %d\r\n"
-                                                    "\r\n", leidos);
-                                            strcat(respuestaHTTP, cuerpo);
-                                            send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
-
-                                        }
-                                    }else{
-                                        printf("Petición mal formada: \n");
-                                    }
-                                }
+                        signal(SIGALRM, alarma);
+                        seguir = 1;
+                        while(seguir) {
+                            //ponemos un timeout de 5 segundos para recibir la petición HTTP
+                            alarm(5);  
+                            //recibimos la petición HTTP del cliente
+                            recibidos = recv(sNuevo, datos, sizeof(datos)-1, 0);
+                            alarm(0); //desactivamos la alarma
+                            if(recibidos <= 0) {
+                                seguir = 0;
                             } else {
-                                printf("Petición mal formada: \n");
-                                sprintf(cuerpo, "<html><body><h1>501 Not Implemented</h1></body></html>");
-                                sprintf(respuestaHTTP,
-                                        "HTTP/1.1 501 Not Implemented\r\n"
-                                        "Server: Servidor de Camila y Beatriz\r\n"
-                                        "Connection: close\r\n"
-                                        "Content-Length: %d\r\n"
-                                        "\r\n", (int)strlen(cuerpo));
-                                strcat(respuestaHTTP, cuerpo);
-                                send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
-                            } 
-                        }
+                                //procesamos la petición HTTP
+                                datos[recibidos] = '\0';
+                                //comprobamos que esta bien fotmada
+                                if(recibidos >=4 && strcmp(datos + recibidos - 4, "\r\n\r\n") == 0) {
+                                    printf("Petición recibida: \n%s",datos);
+
+                                    cierre =0;
+                                    //buscamos la cabecera Connection para ver si el cliente quiere cerrar la conexión
+                                    if(strstr(datos, "Connection: close") != NULL) {
+                                        cierre = 1;
+                                        strcopy(conexion, "Connection: close");
+                                    } else {
+                                        strcopy(conexion, "Connection: keep-alive");
+                                    }
+
+
+                                    //troceamos la petición en líneas y obtenemos la primera línea
+                                    linea = strtok(datos, "\r\n");
+                                    if (linea == NULL) {
+                                        printf("Petición mal formada: \n");
+                                        seguir = 0;
+                                    } else {
+                                        //obtenemos la orden y el fichero de la primera línea
+                                        orden = strtok(linea, " "); //la primera palabra es GET
+                                        fichero = strtok(NULL, " "); //la segunda es el fichero ej: /index.html
+                                        if (orden == NULL || fichero == NULL) {
+                                            printf("Petición mal formada: \n");
+                                            seguir = 0;
+                                        } else if(strcmp(orden, "GET") == 0) {
+                                            //e4sta bien, es la orden GET
+                                            printf("Orden: %s, Fichero: %s\n", orden, fichero);
+                                            f = NULL;
+                                            if((strlen(fichero) < 200)&&(strstr(fichero, "..") == NULL) ){
+                                                //si el fichero es distinto de /, abrimos el fichero solicitado
+                                                sprintf(ruta, "www%s", fichero);
+                                                f = fopen(ruta, "r");
+                                            }
+                                            if(f == NULL){
+                                                printf("Fichero no encontrado: %s\n", fichero);
+                                                sprintf(cuerpo, "<html><body><h1>404 Not Found</h1></body></html>");
+                                                sprintf(respuestaHTTP,
+                                                        "HTTP/1.1 404 Not Found\r\n"
+                                                        "Server: Servidor de Camila y Beatriz\r\n"
+                                                        "%s"
+                                                        "Content-Length: %d\r\n"
+                                                        "\r\n",
+                                                        "%s", conexion, (int)strlen(cuerpo), cuerpo);
+                                                    send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
+                                            }else{
+                                                leidos = fread(cuerpo, 1, sizeof(cuerpo) - 1, f);
+                                                fclose(f);
+                                                cuerpo[leidos] = '\0';
+
+                                                sprintf(respuestaHTTP,
+                                                        "HTTP/1.1 200 OK\r\n"
+                                                        "Server: Servidor de Camila y Beatriz\r\n"
+                                                        "%s"
+                                                        "Content-Length: %d\r\n"
+                                                        "\r\n",conexion, leidos);
+                                                strcat(respuestaHTTP, cuerpo);
+                                                send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
+
+                                            }
+                                            if(cierre == 1){
+                                                seguir = 0;
+                                            }
+
+                                        }else{
+                                            printf("Orden no soportada: \n");
+                                            sprintf(cuerpo, "<html><body><h1>501 Not Implemented</h1></body></html>");
+                                            sprintf(respuestaHTTP,
+                                            "HTTP/1.1 501 Not Implemented\r\n"
+                                            "Server: Servidor de Camila y Beatriz\r\n"
+                                            "Connection: close\r\n"
+                                            "Content-Length: %d\r\n"
+                                            "\r\n"
+                                            "%s", (int)strlen(cuerpo), cuerpo);
+                                            send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
+                                            seguir = 0;
+                                        }
+                                    }
+                                } else {
+                                    printf("Petición mal formada: \n");
+                                    seguir = 0;
+                                } 
+                            }
+                        
+                        }   
                         //cuando se cierra la conexión TCP, el proceso hijo cierra el socket y termina
                         close(sNuevo);
                         exit(0);
 
-                    default:
-                        //proceso padre
-                        close(sNuevo);
-                        break;
-                }
+                        default:
+                            //proceso padre
+                            close(sNuevo);
+                            break;
+                    }
 
             }
         } 
