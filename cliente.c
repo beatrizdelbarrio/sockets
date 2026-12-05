@@ -20,6 +20,9 @@ int main(int argc, char *argv[]) {
     int s;
     struct sockaddr_in dirRemota;
     struct addrinfo hints, *res;
+    char peticion[5000];
+    char cabeceraConexion[40];
+    char *orden, *fichero, *keep;
 
     // 1) comprobar los parámetros: ./cliente host TCP|UDP ordenes.txt
     if (argc != 4) {
@@ -60,9 +63,9 @@ int main(int argc, char *argv[]) {
             close(s);
             exit(1);
         }
-        printf("conectado por TCP");    
+        printf("conectado por TCP\n");    
     }else{
-        printf ("conectado por UDP");
+        printf ("conectado por UDP\n");
     }
 
     // 2) abrir el fichero y leerlo entero
@@ -85,9 +88,28 @@ int main(int argc, char *argv[]) {
     }
 
     // 4) comprobamos lo leído
-    for (i = 0; i < numLineas; i++) {
-        printf("Orden leída: [%s]\n", lineas[i]);
+    for (i = 0; i < numLineas; i++) {                        // <<< CAMBIO 2
+    orden = strtok(lineas[i], " ");                      // GET
+    fichero = strtok(NULL, " ");                         // /index.html
+    keep = strtok(NULL, " ");                           // k, c o NULL si no hay
+
+    if (orden == NULL || fichero == NULL) {
+        printf("Orden mal escrita: %s\n", lineas[i]);
+    } else {
+        if (keep != NULL && strcmp(keep, "k") == 0) {
+            strcpy(cabeceraConexion, "Connection: keep-alive\r\n");
+        } else if (keep != NULL && strcmp(keep, "c") == 0) {
+            strcpy(cabeceraConexion, "Connection: close\r\n");
+        } else {
+            strcpy(cabeceraConexion, "");                     // sin letra: no ponemos nada
+        }
+
+        sprintf(peticion, "%s %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",
+                orden, fichero, argv[1], cabeceraConexion);
+
+        printf("Petición construida:\n%s", peticion);
     }
+}
 
     close(s);
     return 0;
