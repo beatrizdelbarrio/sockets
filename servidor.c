@@ -10,6 +10,8 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/wait.h>
+
 
 #define PUERTO 7083
 #define TAM_BUFFER 65507
@@ -164,9 +166,9 @@ int main(int argc, char *argv[]) {
                                     //buscamos la cabecera Connection para ver si el cliente quiere cerrar la conexión
                                     if(strstr(datos, "Connection: close") != NULL) {
                                         cierre = 1;
-                                        strcopy(conexion, "Connection: close");
+                                        strcpy(conexion, "Connection: close\r\n");
                                     } else {
-                                        strcopy(conexion, "Connection: keep-alive");
+                                        strcpy(conexion, "Connection: keep-alive\r\nKeep-Alive: timeout=5\r\n");
                                     }
 
 
@@ -199,7 +201,7 @@ int main(int argc, char *argv[]) {
                                                         "Server: Servidor de Camila y Beatriz\r\n"
                                                         "%s"
                                                         "Content-Length: %d\r\n"
-                                                        "\r\n",
+                                                        "\r\n"
                                                         "%s", conexion, (int)strlen(cuerpo), cuerpo);
                                                     send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
                                             }else{
@@ -261,27 +263,83 @@ int main(int argc, char *argv[]) {
             recibidos = recvfrom(sUDP, datos, sizeof(datos)-1, 0, (struct sockaddr *)&dirRemota, &tamDirRemota);
             if (recibidos == -1) {
                 perror("Error al recibir datos UDP");
-            } else if(recibidos < 2 || datos[recibidos - 2] != '\r' || datos[recibidos - 1] != '\n') {
-                printf("cadena recibida mal formada\n");
-                //revisar el char 
-                char error[] = "mal formada\r\n";
-                sendto(sUDP, error, strlen(error), 0, (struct sockaddr *)&dirRemota, tamDirRemota);
             } else {
-                //eliminamos el \r\n de la cadena recibida para procesar el contenido recibido
-                recibidos -= 2;
                 datos[recibidos] = '\0';
-                printf("Datos recibidos por UDP: %s\n", datos);
-                
-                //si es fin el cliente termina y no tenemos que contestarle
-                if(strcmp(datos, "fin") != 0) {
-                    //enviamos la misma cadena de vuelta al cliente
-                    char respuesta[]="recibido\r\n";
-                    if(sendto(sUDP, respuesta, strlen(respuesta), 0, (struct sockaddr *)&dirRemota, tamDirRemota) == -1) {
-                        perror("Error al enviar la respuesta UDP");
+                //la petición tiene que acabar en \r\n\r\n, igual que en TCP
+                if(recibidos >= 4 && strcmp(datos + recibidos - 4, "\r\n\r\n") == 0) {
+                    printf("Petición UDP recibida: \n%s", datos);
+
+                    //en UDP no miramos el Connection del cliente: no hay conexión que cerrar
+                    strcpy(conexion, "Connection: keep-alive\r\nKeep-Alive: timeout=5\r\n");
+
+                    linea = strtok(datos, "\r\n");
+                    if (linea == NULL) {
+                        printf("Petición UDP mal formada\n");
+                    } else {
+                        orden = strtok(linea, " "); //la primera palabra es GET
+                        fichero = strtok(NULL, " "); //la segunda es el fichero ej: /index.html
+                        if (orden == NULL || fichero == NULL) {
+                            printf("Petición UDP mal formada\n");
+                        } else if(strcmp(orden, "GET") == 0) {
+                            //esta bien, es la orden GET
+                            printf("Orden UDP: %s, Fichero: %s\n", orden, fichero);
+
+                            f = NULL;
+                            if((strlen(fichero) < 200)&&(strstr(fichero, "..") == NULL) ){
+                                //si el fichero es distinto de /, abrimos el fichero solicitado
+                                sprintf(ruta, "www%s", fichero);
+                                f = fopen(ruta, "r");
+                            }
+
+                            if (f == NULL) { //404
+                                printf("Fichero no encontrado: %s\n", fichero);
+                                sprintf(cuerpo, "<html><body><h1>404 Not Found</h1></body></html>");
+                                sprintf(respuestaHTTP,
+                                        "HTTP/1.1 404 Not Found\r\n"
+                                        "Server: Servidor de Camila y Beatriz\r\n"
+                                        "%s"
+                                        "Content-Length: %d\r\n"
+                                        "\r\n"
+                                        "%s", conexion, (int)strlen(cuerpo), cuerpo);
+                            } else { //200
+                                leidos = fread(cuerpo, 1, sizeof(cuerpo) - 1, f);
+                                fclose(f);
+                                cuerpo[leidos] = '\0';
+
+                                sprintf(respuestaHTTP,
+                                        "HTTP/1.1 200 OK\r\n"
+                                        "Server: Servidor de Camila y Beatriz\r\n"
+                                        "%s"
+                                        "Content-Length: %d\r\n"
+                                        "\r\n", conexion, leidos);
+                                strcat(respuestaHTTP, cuerpo);
+                            }
+
+                            //UDP necesita sendto y la dirección del cliente
+                            if(sendto(sUDP, respuestaHTTP, strlen(respuestaHTTP), 0, (struct sockaddr *)&dirRemota, tamDirRemota) == -1) {
+                                perror("Error al enviar la respuesta UDP");
+                            }
+
+                        } else { //501
+                            printf("Orden UDP no soportada: %s\n", orden);
+                            sprintf(cuerpo, "<html><body><h1>501 Not Implemented</h1></body></html>");
+                            sprintf(respuestaHTTP,
+                                    "HTTP/1.1 501 Not Implemented\r\n"
+                                    "Server: Servidor de Camila y Beatriz\r\n"
+                                    "Connection: close\r\n"
+                                    "Content-Length: %d\r\n"
+                                    "\r\n"
+                                    "%s", (int)strlen(cuerpo), cuerpo);
+                            if(sendto(sUDP, respuestaHTTP, strlen(respuestaHTTP), 0, (struct sockaddr *)&dirRemota, tamDirRemota) == -1) {
+                                perror("Error al enviar la respuesta UDP");
+                            }
+                        }
                     }
+                } else {
+                    printf("Petición UDP mal formada\n");
                 }
             }
-        } 
+        }
     }
 
     //el servidor termina al recibir sigint o sigterm
