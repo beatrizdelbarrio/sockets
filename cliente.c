@@ -9,7 +9,7 @@
 #include <netdb.h>
 
 #define PUERTO 7083
-
+#define TAM_BUFFER 65507
 
 int main(int argc, char *argv[]) {
     FILE *f;
@@ -23,6 +23,9 @@ int main(int argc, char *argv[]) {
     char peticion[5000];
     char cabeceraConexion[40];
     char *orden, *fichero, *keep;
+    char respuesta[TAM_BUFFER];
+    ssize_t recibidos;
+    int abierto; //1 socket abierto, 0 socket cerrado
 
     // 1) comprobar los parámetros: ./cliente host TCP|UDP ordenes.txt
     if (argc != 4) {
@@ -63,9 +66,14 @@ int main(int argc, char *argv[]) {
             close(s);
             exit(1);
         }
+        abierto = 1; // socket abierto
         printf("conectado por TCP\n");    
-    }else{
+    }else if(strcmp(argv[2], "UDP") == 0 ) {
+        abierto = 1;
         printf ("conectado por UDP\n");
+    }else{
+        printf("Error: el segundo parámetro debe ser TCP o UDP\n");
+        exit(1);    
     }
 
     // 2) abrir el fichero y leerlo entero
@@ -89,28 +97,69 @@ int main(int argc, char *argv[]) {
 
     // 4) comprobamos lo leído
     for (i = 0; i < numLineas; i++) {                        // <<< CAMBIO 2
-    orden = strtok(lineas[i], " ");                      // GET
-    fichero = strtok(NULL, " ");                         // /index.html
-    keep = strtok(NULL, " ");                           // k, c o NULL si no hay
+        orden = strtok(lineas[i], " ");                      // GET
+        fichero = strtok(NULL, " ");                         // /index.html
+        keep = strtok(NULL, " ");                           // k, c o NULL si no hay
 
-    if (orden == NULL || fichero == NULL) {
-        printf("Orden mal escrita: %s\n", lineas[i]);
-    } else {
-        if (keep != NULL && strcmp(keep, "k") == 0) {
-            strcpy(cabeceraConexion, "Connection: keep-alive\r\n");
-        } else if (keep != NULL && strcmp(keep, "c") == 0) {
-            strcpy(cabeceraConexion, "Connection: close\r\n");
+        if (orden == NULL || fichero == NULL) {
+            printf("Orden mal escrita: %s\n", lineas[i]);
         } else {
-            strcpy(cabeceraConexion, "");                     // sin letra: no ponemos nada
+            if (keep != NULL && strcmp(keep, "k") == 0) {
+                strcpy(cabeceraConexion, "Connection: keep-alive\r\n");
+            } else if (keep != NULL && strcmp(keep, "c") == 0) {
+                strcpy(cabeceraConexion, "Connection: close\r\n");
+            } else {
+                strcpy(cabeceraConexion, "");                     // sin letra: no ponemos nada
+            }
+
+            sprintf(peticion, "%s %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",
+                    orden, fichero, argv[1], cabeceraConexion);
+
+            printf("Petición construida:\n%s", peticion);
         }
+        if((strcmp(argv[2], "TCP") == 0 ) && abierto == 0) {
+            s = socket(AF_INET, SOCK_STREAM, 0);
+            if (s == -1) {
+                perror("Error al crear el socket");
+                exit(1);
+            }
+            if(connect(s, (struct sockaddr *)&dirRemota, sizeof(dirRemota)) == -1) {
+                perror("Error al conectar con el servidor");
+                close(s);
+                exit(1);
+            }
+            abierto = 1; // socket abierto  
+            printf("Reconectado por TCP\n");
 
-        sprintf(peticion, "%s %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",
-                orden, fichero, argv[1], cabeceraConexion);
+            if(strcmp(argv[2], "TCP") == 0 ) {
+                send(s, peticion, strlen(peticion), 0);
+                recibidos = recv(s, respuesta, sizeof(respuesta) - 1, 0);
+            }else{
+                sendto(s, peticion, strlen(peticion), 0, (struct sockaddr *)&dirRemota, sizeof(dirRemota));
+                recibidos = recvfrom(s, respuesta, sizeof(respuesta) - 1, 0, NULL, NULL);
+            }
 
-        printf("Petición construida:\n%s", peticion);
+            if(recibidos <= 0){
+                printf("Error al recibir la respuesta del servidor\n");
+                if(strcmp(argv[2], "TCP") == 0 ) {
+                    close(s);
+                    abierto = 0; // socket cerrado
+                }
+                
+            }else{
+                respuesta[recibidos] = '\0';
+                printf("Respuesta recibida:\n%s\n", respuesta);
+                if(strcmp(argv[2], "TCP") == 0 && strstr(respuesta, "Connection: close") != NULL) {
+                    close(s);
+                    abierto = 0; // socket cerrado
+                }
+            }
+
+
     }
-}
 
-    close(s);
+    if(abierto ==1) {
+        close(s);
+    }
     return 0;
 }
