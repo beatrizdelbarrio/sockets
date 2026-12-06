@@ -1,3 +1,10 @@
+/*
+**Fichero: cliente.c
+**Autores:
+**Beatriz del Barrio González DNI 70830751C
+**Camila Escobar Concha PASAPORTE AZ041516
+*/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,7 +39,7 @@ int main(int argc, char *argv[]) {
     int total;
 
 
-    // 1) comprobar los parámetros: ./cliente host TCP|UDP ordenes.txt
+    //comprobar los parámetros: ./cliente host TCP|UDP ordenes.txt
     if (argc != 4) {
         printf("Uso: %s host TCP|UDP ordenes.txt\n", argv[0]);
         exit(1);
@@ -72,16 +79,16 @@ int main(int argc, char *argv[]) {
             exit(1);
         }
         abierto = 1; // socket abierto
-        printf("conectado por TCP\n");    
+        printf("Conectado por TCP\n");    
     }else if(strcmp(argv[2], "UDP") == 0 ) {
         abierto = 1;
-        printf ("conectado por UDP\n");
+        printf ("Socket UDP creado\n");
     }else{
         printf("Error: el segundo parámetro debe ser TCP o UDP\n");
         exit(1);    
     }
 
-    // 2) abrir el fichero y leerlo entero
+    // abrir el fichero y leerlo entero
     f = fopen(argv[3], "r");
     if (f == NULL) {
         perror("Error al abrir el fichero de órdenes");
@@ -91,7 +98,7 @@ int main(int argc, char *argv[]) {
     fclose(f);
     contenido[leidos] = '\0';
 
-    // 3) trocear en líneas 
+    //troceamos en líneas 
     numLineas = 0;
     linea = strtok(contenido, "\r\n");
     while (linea != NULL && numLineas < 50) {
@@ -102,11 +109,11 @@ int main(int argc, char *argv[]) {
 
     ficheroSalida = NULL; 
 
-    // 4) comprobamos lo leído
+    //comprobamos lo leído
     for (i = 0; i < numLineas; i++) {                       
-        orden = strtok(lineas[i], " ");                      // GET
-        fichero = strtok(NULL, " ");                         // /index.html
-        keep = strtok(NULL, " ");                           // k, c o NULL si no hay
+        orden = strtok(lineas[i], " "); 
+        fichero = strtok(NULL, " ");                         
+        keep = strtok(NULL, " ");                           
 
         if (orden == NULL || fichero == NULL) {
             printf("Orden mal escrita: %s\n", lineas[i]);
@@ -116,7 +123,7 @@ int main(int argc, char *argv[]) {
             } else if (keep != NULL && strcmp(keep, "c") == 0) {
                 strcpy(cabeceraConexion, "Connection: close\r\n");
             } else {
-                strcpy(cabeceraConexion, "");                     // sin letra: no ponemos nada
+                strcpy(cabeceraConexion, "");               
             }
 
             sprintf(peticion, "%s %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",

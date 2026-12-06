@@ -1,8 +1,52 @@
-Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /index.html | OK
-Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /docencia.html | OK
-Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /ejemplo1.html | OK
-Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /index.htm | ERROR 501 Not Implemented
-Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /index.html | OK
-Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /docencia.html | OK
-Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /ejemplo1.html | OK
-Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /index.htm | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42564 | /index.html | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42552 | /index.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 41190 | /index.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42578 | /index.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 57444 | /index.html | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42552 | /docencia.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42584 | /index.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42552 | /ejemplo1.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 42770 | /index.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42584 | /docencia.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42552 | /index.htm | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 41190 | /docencia.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42584 | /ejemplo1.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42596 | /docencia.html | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 57444 | /index.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42584 | /ejemplo2.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 42770 | /docencia.html | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 41190 | /ejemplo1.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 57444 | /docencia.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 42770 | /ejemplo1.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42612 | /ejemplo1.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 41190 | /index.htm | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 57444 | /ejemplo1.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 42770 | /ejemplo2.html | ERROR 501 Not Implemented
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | UDP | 57444 | /ejemplo2.html | OK
+Sun Dec  6 19:53:04 2026 | localhost | 127.0.0.1 | TCP | 42616 | /ejemplo2.html | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52826 | /index.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52834 | /index.html | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 59661 | /index.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52826 | /docencia.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52826 | /ejemplo1.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52836 | /index.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52826 | /index.htm | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 58089 | /index.html | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52838 | /index.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52838 | /docencia.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 43254 | /index.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 59661 | /docencia.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52838 | /ejemplo1.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52842 | /docencia.html | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 58089 | /index.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52838 | /ejemplo2.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 43254 | /docencia.html | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 59661 | /ejemplo1.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 58089 | /docencia.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52852 | /ejemplo1.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 43254 | /ejemplo1.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 59661 | /index.htm | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 58089 | /ejemplo1.html | OK
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 43254 | /ejemplo2.html | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | TCP | 52866 | /ejemplo2.html | ERROR 501 Not Implemented
+Sun Dec  6 19:55:58 2026 | localhost | 127.0.0.1 | UDP | 58089 | /ejemplo2.html | OK

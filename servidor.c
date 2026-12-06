@@ -1,6 +1,12 @@
+/*
+**Fichero: servidor.c
+**Autores:
+**Beatriz del Barrio González DNI 70830751C
+**Camila Escobar Concha PASAPORTE AZ041516
+*/
+
 #include <sys/types.h>
 #include <sys/socket.h>
-#include <sys/errno.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <signal.h>
@@ -222,8 +228,8 @@ int main(int argc, char *argv[]) {
                                         seguir = 0;
                                     } else {
                                         //obtenemos la orden y el fichero de la primera línea
-                                        orden = strtok(linea, " "); //la primera palabra es GET
-                                        fichero = strtok(NULL, " "); //la segunda es el fichero ej: /index.html
+                                        orden = strtok(linea, " "); 
+                                        fichero = strtok(NULL, " ");
                                         if (orden == NULL || fichero == NULL) {
                                             printf("Petición mal formada: \n");
                                             seguir = 0;
@@ -269,7 +275,7 @@ int main(int argc, char *argv[]) {
                                             }
 
                                         }else{
-                                            printf("Orden no soportada: \n");
+                                            printf("Orden no soportada: %s\n", orden);
                                             sprintf(cuerpo, "<html><body><h1>501 Not Implemented</h1></body></html>");
                                             sprintf(respuestaHTTP,
                                             "HTTP/1.1 501 Not Implemented\r\n"
@@ -322,8 +328,8 @@ int main(int argc, char *argv[]) {
                     if (linea == NULL) {
                         printf("Petición UDP mal formada\n");
                     } else {
-                        orden = strtok(linea, " "); //la primera palabra es GET
-                        fichero = strtok(NULL, " "); //la segunda es el fichero ej: /index.html
+                        orden = strtok(linea, " "); 
+                        fichero = strtok(NULL, " "); 
                         if (orden == NULL || fichero == NULL) {
                             printf("Petición UDP mal formada\n");
                         } else if(strcmp(orden, "GET") == 0) {
