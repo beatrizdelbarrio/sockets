@@ -1,0 +1,8 @@
+Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /index.html | OK
+Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /docencia.html | OK
+Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /ejemplo1.html | OK
+Sun Dec  6 18:04:14 2026 | localhost | 127.0.0.1 | TCP | 34346 | /index.htm | ERROR 501 Not Implemented
+Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /index.html | OK
+Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /docencia.html | OK
+Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /ejemplo1.html | OK
+Sun Dec  6 18:06:01 2026 | localhost | 127.0.0.1 | UDP | 49359 | /index.htm | ERROR 501 Not Implemented

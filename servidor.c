@@ -134,6 +134,23 @@ int main(int argc, char *argv[]) {
 
     printf("Servidor TCP y UDP esperando en el puerto %d...\n", PUERTO);
 
+    //modo daemon
+    setpgrp();
+    switch(fork()){
+        case -1:
+            perror("Error al crear el daemon");
+            close(ls);
+            close(sUDP);
+            exit(1);
+        case 0:
+            break;
+        default:
+            close(ls);
+            close(sUDP);
+            return 0;
+    }
+
+
     //bucle hasta que se reciba la señal de finalización
     while (!FIN) {
         //configuramos el conjunto de descriptores para select
