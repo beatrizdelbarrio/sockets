@@ -27,6 +27,32 @@ void alarma(int sig) {
     exit(0);
 }
 
+//escribe una línea en peticiones.log
+void escribirLog(struct sockaddr_in *dir, char *protocolo, char *objeto, char *resultado) {
+    FILE *ficheroLog;
+    time_t timevar;                       
+    char *fecha;
+    char host[256];
+
+    time(&timevar);
+    fecha = ctime(&timevar);             
+    fecha[strlen(fecha) - 1] = '\0';      // quitamos el \n del final
+
+    // nombre del host; si no se puede, la IP en formato decimal punto
+    if (getnameinfo((struct sockaddr *)dir, sizeof(*dir), host, sizeof(host), NULL, 0, 0) != 0) {
+        inet_ntop(AF_INET, &(dir->sin_addr), host, sizeof(host));  
+    }
+
+    ficheroLog = fopen("peticiones.log", "a");    // abrir para añadir
+    if (ficheroLog != NULL) {
+        fprintf(ficheroLog, "%s | %s | %s | %s | %d | %s | %s\n",
+                fecha, host, inet_ntoa(dir->sin_addr), protocolo,
+                ntohs(dir->sin_port), objeto, resultado);
+        fclose(ficheroLog);                       // cerrar siempre
+    }
+}
+
+
 int main(int argc, char *argv[]) {   
 
     int ls, sUDP, sNuevo;
@@ -204,6 +230,7 @@ int main(int argc, char *argv[]) {
                                                         "\r\n"
                                                         "%s", conexion, (int)strlen(cuerpo), cuerpo);
                                                     send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
+                                                    escribirLog(&dirRemota, "TCP", fichero, "ERROR 404 Not Found");
                                             }else{
                                                 leidos = fread(cuerpo, 1, sizeof(cuerpo) - 1, f);
                                                 fclose(f);
@@ -217,6 +244,7 @@ int main(int argc, char *argv[]) {
                                                         "\r\n",conexion, leidos);
                                                 strcat(respuestaHTTP, cuerpo);
                                                 send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
+                                                escribirLog(&dirRemota, "TCP", fichero, "OK");
 
                                             }
                                             if(cierre == 1){
@@ -234,6 +262,7 @@ int main(int argc, char *argv[]) {
                                             "\r\n"
                                             "%s", (int)strlen(cuerpo), cuerpo);
                                             send(sNuevo, respuestaHTTP, strlen(respuestaHTTP), 0);
+                                            escribirLog(&dirRemota, "TCP", fichero, "ERROR 501 Not Implemented");
                                             seguir = 0;
                                         }
                                     }
@@ -301,6 +330,7 @@ int main(int argc, char *argv[]) {
                                         "Content-Length: %d\r\n"
                                         "\r\n"
                                         "%s", conexion, (int)strlen(cuerpo), cuerpo);
+                                escribirLog(&dirRemota, "UDP", fichero, "ERROR 404 Not Found");
                             } else { //200
                                 leidos = fread(cuerpo, 1, sizeof(cuerpo) - 1, f);
                                 fclose(f);
@@ -313,6 +343,7 @@ int main(int argc, char *argv[]) {
                                         "Content-Length: %d\r\n"
                                         "\r\n", conexion, leidos);
                                 strcat(respuestaHTTP, cuerpo);
+                                 escribirLog(&dirRemota, "UDP", fichero, "OK");
                             }
 
                             //UDP necesita sendto y la dirección del cliente
@@ -333,6 +364,7 @@ int main(int argc, char *argv[]) {
                             if(sendto(sUDP, respuestaHTTP, strlen(respuestaHTTP), 0, (struct sockaddr *)&dirRemota, tamDirRemota) == -1) {
                                 perror("Error al enviar la respuesta UDP");
                             }
+                             escribirLog(&dirRemota, "UDP", fichero, "ERROR 501 Not Implemented");
                         }
                     }
                 } else {

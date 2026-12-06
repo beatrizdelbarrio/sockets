@@ -103,7 +103,7 @@ int main(int argc, char *argv[]) {
     ficheroSalida = NULL; 
 
     // 4) comprobamos lo leído
-    for (i = 0; i < numLineas; i++) {                        // <<< CAMBIO 2
+    for (i = 0; i < numLineas; i++) {                       
         orden = strtok(lineas[i], " ");                      // GET
         fichero = strtok(NULL, " ");                         // /index.html
         keep = strtok(NULL, " ");                           // k, c o NULL si no hay
