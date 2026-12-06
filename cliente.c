@@ -12,20 +12,25 @@
 #define TAM_BUFFER 65507
 
 int main(int argc, char *argv[]) {
-    FILE *f;
+    FILE *f, *ficheroSalida;
     char contenido[4096];     // todo el fichero de órdenes
     char *lineas[50];         
     char *linea;
     int leidos, numLineas, i;
     int s;
-    struct sockaddr_in dirRemota;
+    struct sockaddr_in dirRemota, dirLocal;
     struct addrinfo hints, *res;
+    socklen_t tamDirLocal;
     char peticion[5000];
     char cabeceraConexion[40];
     char *orden, *fichero, *keep;
     char respuesta[TAM_BUFFER];
-    ssize_t recibidos;
+    char nombreFicheroSalida[100];
+    ssize_t recibidos, nBytes;
     int abierto; //1 socket abierto, 0 socket cerrado
+    char *finalCabecera, *contLen;
+    int total;
+
 
     // 1) comprobar los parámetros: ./cliente host TCP|UDP ordenes.txt
     if (argc != 4) {
@@ -95,6 +100,8 @@ int main(int argc, char *argv[]) {
         linea = strtok(NULL, "\r\n");
     }
 
+    ficheroSalida = NULL; 
+
     // 4) comprobamos lo leído
     for (i = 0; i < numLineas; i++) {                        // <<< CAMBIO 2
         orden = strtok(lineas[i], " ");                      // GET
@@ -115,8 +122,7 @@ int main(int argc, char *argv[]) {
             sprintf(peticion, "%s %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",
                     orden, fichero, argv[1], cabeceraConexion);
 
-            printf("Petición construida:\n%s", peticion);
-        }
+        
         if((strcmp(argv[2], "TCP") == 0 ) && abierto == 0) {
             s = socket(AF_INET, SOCK_STREAM, 0);
             if (s == -1) {
@@ -129,18 +135,40 @@ int main(int argc, char *argv[]) {
                 exit(1);
             }
             abierto = 1; // socket abierto  
-            printf("Reconectado por TCP\n");
+            fprintf(ficheroSalida, "Reconectado por TCP\n");
+        }
 
             if(strcmp(argv[2], "TCP") == 0 ) {
                 send(s, peticion, strlen(peticion), 0);
-                recibidos = recv(s, respuesta, sizeof(respuesta) - 1, 0);
+
             }else{
                 sendto(s, peticion, strlen(peticion), 0, (struct sockaddr *)&dirRemota, sizeof(dirRemota));
-                recibidos = recvfrom(s, respuesta, sizeof(respuesta) - 1, 0, NULL, NULL);
             }
 
+
+            if(ficheroSalida == NULL) {
+                tamDirLocal = sizeof(dirLocal);
+                getsockname(s, (struct sockaddr *)&dirLocal, &tamDirLocal);
+                sprintf(nombreFicheroSalida, "%d.txt", ntohs(dirLocal.sin_port));
+                ficheroSalida = fopen(nombreFicheroSalida, "w");
+                if (ficheroSalida == NULL) {
+                    perror("Error al crear el fichero de salida");
+                    exit(1);        
+                }
+            }
+
+            fprintf(ficheroSalida, "Petición enviada:\n%s\n", peticion);
+
+            if(strcmp(argv[2], "TCP") == 0 ) {
+                recibidos = recv(s, respuesta, sizeof(respuesta)-1, 0);
+            }else{
+                recibidos = recvfrom(s, respuesta, sizeof(respuesta)-1, 0, NULL, NULL);
+            }
+
+
+
             if(recibidos <= 0){
-                printf("Error al recibir la respuesta del servidor\n");
+                fprintf(ficheroSalida, "Error al recibir la respuesta del servidor\n");
                 if(strcmp(argv[2], "TCP") == 0 ) {
                     close(s);
                     abierto = 0; // socket cerrado
@@ -148,12 +176,31 @@ int main(int argc, char *argv[]) {
                 
             }else{
                 respuesta[recibidos] = '\0';
-                printf("Respuesta recibida:\n%s\n", respuesta);
+                if(strcmp(argv[2], "TCP")==0){
+                    finalCabecera = strstr(respuesta, "\r\n\r\n");
+                    contLen = strstr(respuesta, "Content-Lenght: ");
+                    if((finalCabecera != NULL)&&(contLen != NULL)){
+                        total = (int)(finalCabecera - respuesta) +4 + atoi(contLen +16);
+                        while(recibidos<total){
+                            nBytes=recv(s, respuesta + recibidos, sizeof(respuesta)-1-recibidos, 0);
+                            if(nBytes <= 0){
+                                total = recibidos;
+                            }else{
+                                recibidos = recibidos +nBytes;
+                            }
+                        }
+                        respuesta[recibidos] = '\0';
+                    }
+
+
+                }
+                fprintf(ficheroSalida, "Respuesta recibida:\n%s\n", respuesta);
                 if(strcmp(argv[2], "TCP") == 0 && strstr(respuesta, "Connection: close") != NULL) {
                     close(s);
                     abierto = 0; // socket cerrado
                 }
             }
+        }    
 
 
     }
@@ -161,5 +208,8 @@ int main(int argc, char *argv[]) {
     if(abierto ==1) {
         close(s);
     }
+    if(ficheroSalida != NULL) {
+        fclose(ficheroSalida);
+    }   
     return 0;
 }
